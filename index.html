@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ISS Mission Control — Live Tracker</title>
+
+  <!-- CesiumJS -->
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Cesium.js"></script>
+  <link href="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Widgets/widgets.css" rel="stylesheet" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ── TOP HEADER ──────────────────────────────────────────── -->
+  <header id="topbar">
+    <div class="topbar-left">
+      <div class="logo-mark">
+        <svg viewBox="0 0 40 40" width="36" height="36"><circle cx="20" cy="20" r="18" stroke="#00d4ff" stroke-width="1.5" fill="none"/><ellipse cx="20" cy="20" rx="18" ry="7" stroke="#00d4ff" stroke-width="1.5" fill="none" transform="rotate(-30 20 20)"/><circle cx="20" cy="20" r="3" fill="#00d4ff"/></svg>
+      </div>
+      <div>
+        <div class="mission-title">ISS MISSION CONTROL</div>
+        <div class="mission-subtitle">INTERNATIONAL SPACE STATION — LIVE TRACKER</div>
+      </div>
+    </div>
+    <div class="topbar-center">
+      <div class="status-pill" id="connection-status">
+        <span class="pulse-dot"></span>
+        <span id="status-text">CONNECTING…</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="clock-block">
+        <div class="clock-label">UTC</div>
+        <div class="clock-value" id="utc-clock">--:--:--</div>
+      </div>
+      <div class="clock-block">
+        <div class="clock-label">MET</div>
+        <div class="clock-value" id="met-clock">--d --:--:--</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── MAIN LAYOUT ─────────────────────────────────────────── -->
+  <main id="layout">
+
+    <!-- LEFT PANEL -->
+    <aside id="left-panel">
+
+      <!-- Position Card -->
+      <div class="card" id="pos-card">
+        <div class="card-header">
+          <span class="card-icon">&#9652;</span> CURRENT POSITION
+        </div>
+        <div class="card-body grid-2">
+          <div class="stat-block">
+            <div class="stat-label">LATITUDE</div>
+            <div class="stat-value mono" id="lat">---°</div>
+          </div>
+          <div class="stat-block">
+            <div class="stat-label">LONGITUDE</div>
+            <div class="stat-value mono" id="lon">---°</div>
+          </div>
+          <div class="stat-block">
+            <div class="stat-label">ALTITUDE</div>
+            <div class="stat-value mono" id="alt">--- km</div>
+          </div>
+          <div class="stat-block">
+            <div class="stat-label">VELOCITY</div>
+            <div class="stat-value mono" id="vel">--- km/s</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Orbital Card -->
+      <div class="card" id="orb-card">
+        <div class="card-header">
+          <span class="card-icon">&#8645;</span> ORBITAL PARAMETERS
+        </div>
+        <div class="card-body">
+          <div class="orb-row">
+            <span class="orb-key">Orbit Period</span>
+            <span class="orb-val mono" id="period">92.68 min</span>
+          </div>
+          <div class="orb-row">
+            <span class="orb-key">Inclination</span>
+            <span class="orb-val mono" id="inclination">51.64°</span>
+          </div>
+          <div class="orb-row">
+            <span class="orb-key">Apogee</span>
+            <span class="orb-val mono" id="apogee">408 km</span>
+          </div>
+          <div class="orb-row">
+            <span class="orb-key">Perigee</span>
+            <span class="orb-val mono" id="perigee">402 km</span>
+          </div>
+          <div class="orb-row">
+            <span class="orb-key">Orbits Today</span>
+            <span class="orb-val mono" id="orbits-today">--</span>
+          </div>
+          <div class="orb-row">
+            <span class="orb-key">Total Orbits</span>
+            <span class="orb-val mono">~160,000+</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ground Track Toggle -->
+      <div class="card" id="track-card">
+        <div class="card-header">
+          <span class="card-icon">&#9632;</span> DISPLAY OPTIONS
+        </div>
+        <div class="card-body">
+          <label class="toggle-row">
+            <span>Ground Track</span>
+            <div class="toggle" id="toggle-track" onclick="toggleGroundTrack()">
+              <div class="toggle-thumb"></div>
+            </div>
+          </label>
+          <label class="toggle-row">
+            <span>Visibility Cone</span>
+            <div class="toggle active" id="toggle-cone" onclick="toggleCone()">
+              <div class="toggle-thumb"></div>
+            </div>
+          </label>
+          <label class="toggle-row">
+            <span>Daylight Shading</span>
+            <div class="toggle active" id="toggle-day" onclick="toggleDaylight()">
+              <div class="toggle-thumb"></div>
+            </div>
+          </label>
+          <label class="toggle-row">
+            <span>Stars</span>
+            <div class="toggle active" id="toggle-stars" onclick="toggleStars()">
+              <div class="toggle-thumb"></div>
+            </div>
+          </label>
+          <div class="view-btns">
+            <button class="view-btn" onclick="setView('globe')">3D GLOBE</button>
+            <button class="view-btn" onclick="setView('map')">2D MAP</button>
+            <button class="view-btn active" onclick="setView('track')">TRACK ISS</button>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- GLOBE -->
+    <div id="globe-container">
+      <div id="cesiumContainer"></div>
+      <div id="globe-overlay">
+        <div id="crosshair"></div>
+        <div id="iss-label">ISS</div>
+      </div>
+      <!-- Bottom HUD -->
+      <div id="bottom-hud">
+        <div class="hud-item">
+          <span class="hud-label">NEXT UPDATE</span>
+          <span class="hud-value" id="next-update">5s</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">LAST FETCH</span>
+          <span class="hud-value" id="last-fetch">--:--:--</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">DAYNIGHT</span>
+          <span class="hud-value" id="daynight">--</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">FOOTPRINT</span>
+          <span class="hud-value">~2,230 km</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <aside id="right-panel">
+
+      <!-- Crew Card -->
+      <div class="card" id="crew-card">
+        <div class="card-header">
+          <span class="card-icon">&#9786;</span> CREW MANIFEST
+          <span class="crew-count" id="crew-count">--</span>
+        </div>
+        <div class="card-body" id="crew-list">
+          <div class="crew-loading">Loading crew data…</div>
+        </div>
+      </div>
+
+      <!-- Mission Stats -->
+      <div class="card" id="mission-card">
+        <div class="card-header">
+          <span class="card-icon">&#9998;</span> MISSION STATS
+        </div>
+        <div class="card-body">
+          <div class="orb-row">
+            <span class="orb-key">Station Age</span>
+            <span class="orb-val mono" id="station-age">--</span>
+          </div>
+          <div class="orb-row">
+            <span class="orb-key">Mass</span>
+            <span class="orb-val mono">~420,000 kg</span>
+          </div>
+          <div class="orb-row">
+            <span class="orb-key">Length</span>
+            <span class="orb-val mono">109 m</span>
+          </div>
+          <div class="orb-row">
+            <span class="orb-key">Width (solar)</span>
+            <span class="orb-val mono">73 m</span>
+          </div>
+          <div class="orb-row">
+            <span class="orb-key">Habitable Vol.</span>
+            <span class="orb-val mono">388 m³</span>
+          </div>
+          <div class="orb-row">
+            <span class="orb-key">Power Output</span>
+            <span class="orb-val mono">84–120 kW</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Passes Card -->
+      <div class="card" id="pass-card">
+        <div class="card-header">
+          <span class="card-icon">&#9992;</span> VISIBILITY
+        </div>
+        <div class="card-body">
+          <div class="orb-row">
+            <span class="orb-key">Sunrise/set</span>
+            <span class="orb-val mono">~16× per day</span>
+          </div>
+          <div class="orb-row">
+            <span class="orb-key">Sky coverage</span>
+            <span class="orb-val mono">~90% of Earth</span>
+          </div>
+          <div class="orb-row">
+            <span class="orb-key">Max magnitude</span>
+            <span class="orb-val mono">−5.9</span>
+          </div>
+          <div class="orb-row">
+            <span class="orb-key">Over land/sea</span>
+            <span class="orb-val mono" id="land-sea">--</span>
+          </div>
+        </div>
+        <div class="coords-tip">Track visible passes at <a href="https://spotthestation.nasa.gov" target="_blank" rel="noopener">spotthestation.nasa.gov</a></div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- ── TICKER ──────────────────────────────────────────────── -->
+  <footer id="ticker-bar">
+    <div class="ticker-label">LIVE</div>
+    <div class="ticker-track">
+      <div class="ticker-content" id="ticker-text">
+        ISS MISSION CONTROL · TRACKING IN PROGRESS · ALTITUDE ~408 km · VELOCITY ~7.66 km/s · ORBITAL PERIOD ~92.68 MIN · INCLINATION 51.64° · ISS HAS BEEN CONTINUOUSLY INHABITED SINCE NOVEMBER 2, 2000
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
